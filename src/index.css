@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-forest-950: #0C2118;
+  --color-forest-900: #143326;
+  --color-forest-800: #1B4634;
+  --color-forest-700: #245B44;
+  --color-forest-600: #2F7558;
+  --color-forest-100: #E7F0EC;
+  --color-forest-50: #F2F6F4;
+
+  --color-earth-900: #2B241D;
+  --color-earth-700: #5C4C3D;
+  --color-earth-500: #85705C;
+  --color-earth-300: #CFC5B9;
+  --color-earth-200: #E4DDD4;
+  --color-earth-100: #F1EDE7;
+  --color-earth-50: #F8F8F5;
+
+  --color-gold-700: #87651F;
+  --color-gold-600: #A37B28;
+  --color-gold-500: #C29638;
+  --color-gold-200: #EAD8AC;
+  --color-gold-100: #F5EDD8;
+  --color-gold-50: #FCF8EE;
+
+  --font-display: "Fraunces", "Noto Sans Myanmar", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Myanmar", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #F8F8F5;
+    color: #17211C;
+    scroll-behavior: smooth;
+  }
+
+  .lang-mm {
+    font-family: "Noto Sans Myanmar", "Plus Jakarta Sans", sans-serif;
+    line-height: 1.78;
+  }
+
+  .lang-mm h1,
+  .lang-mm h2,
+  .lang-mm h3,
+  .lang-mm h4 {
+    font-family: "Noto Sans Myanmar", "Fraunces", sans-serif;
+    line-height: 1.5;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

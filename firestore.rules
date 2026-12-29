@@ -1,0 +1,329 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Hardened Global Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isFounderEmail() {
+      return isVerified() && request.auth.token.email == 'thetmyozin1@gmail.com';
+    }
+
+    function isAdmin() {
+      return isFounderEmail() || (
+        isVerified() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isReviewer() {
+      return isAdmin() || (
+        isVerified() && exists(/databases/$(database)/documents/reviewers/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(uid) {
+      return isVerified() && request.auth.uid == uid;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidSiteSettings(data) {
+      return data.keys().hasAll([
+          'academyName', 'tagline', 'summary', 'logoUrl', 'signatureUrl',
+          'signatoryName', 'signatoryTitle', 'phone', 'email', 'address',
+          'website', 'linkedinOrgUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'academyName', 'tagline', 'summary', 'logoUrl', 'signatureUrl',
+          'signatoryName', 'signatoryTitle', 'phone', 'email', 'address',
+          'website', 'linkedinOrgUrl', 'updatedAt'
+        ])
+        && data.academyName is map && data.academyName.en is string && data.academyName.en.size() >= 1 && data.academyName.en.size() <= 120
+        && data.academyName.mm is string && data.academyName.mm.size() >= 1 && data.academyName.mm.size() <= 200
+        && data.tagline is map && data.tagline.en is string && data.tagline.en.size() <= 400
+        && data.tagline.mm is string && data.tagline.mm.size() <= 600
+        && data.summary is map && data.summary.en is string && data.summary.en.size() <= 1200
+        && data.summary.mm is string && data.summary.mm.size() <= 1600
+        && data.logoUrl is string && data.logoUrl.size() <= 200000
+        && data.signatureUrl is string && data.signatureUrl.size() <= 250000
+        && data.signatoryName is map && data.signatoryName.en is string && data.signatoryName.en.size() >= 1 && data.signatoryName.en.size() <= 120
+        && data.signatoryName.mm is string && data.signatoryName.mm.size() <= 160
+        && data.signatoryTitle is map && data.signatoryTitle.en is string && data.signatoryTitle.en.size() >= 1 && data.signatoryTitle.en.size() <= 120
+        && data.signatoryTitle.mm is string && data.signatoryTitle.mm.size() <= 160
+        && data.phone is string && data.phone.size() <= 60
+        && data.email is string && data.email.size() <= 160
+        && data.address is map && data.address.en is string && data.address.en.size() <= 240
+        && data.address.mm is string && data.address.mm.size() <= 320
+        && data.website is string && data.website.size() <= 240
+        && data.linkedinOrgUrl is string && data.linkedinOrgUrl.size() <= 240
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidUserProfile(data, uid) {
+      return data.keys().hasAll(['id', 'name', 'email', 'role', 'region', 'organization', 'joinedAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'name', 'email', 'role', 'region', 'organization', 'joinedAt', 'updatedAt'])
+        && data.id is string && data.id == uid && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.role in ['student', 'reviewer', 'admin']
+        && data.region is string && data.region.size() <= 100
+        && data.organization is string && data.organization.size() <= 160
+        && data.joinedAt is string && data.joinedAt.size() <= 40
+        && data.updatedAt is string && data.updatedAt.size() <= 40;
+    }
+
+    function isValidTrack(data, trackId) {
+      return data.keys().hasAll(['id', 'title', 'description', 'order'])
+        && data.keys().hasOnly(['id', 'title', 'description', 'order'])
+        && data.id is string && data.id == trackId && isValidId(data.id)
+        && data.title is map && data.title.en is string && data.title.en.size() >= 1 && data.title.en.size() <= 200
+        && data.title.mm is string && data.title.mm.size() <= 300
+        && data.description is map && data.description.en is string && data.description.en.size() <= 800
+        && data.description.mm is string && data.description.mm.size() <= 1200
+        && data.order is int && data.order >= 0 && data.order <= 1000;
+    }
+
+    function isValidModule(data, moduleId) {
+      return data.keys().hasAll([
+          'id', 'trackId', 'number', 'code', 'title', 'description',
+          'estimatedHours', 'quizPassThreshold', 'examPassThreshold',
+          'examDurationMin', 'status', 'lessons', 'references',
+          'quizQuestions', 'examQuestions'
+        ])
+        && data.keys().hasOnly([
+          'id', 'trackId', 'number', 'code', 'title', 'description',
+          'coverImage', 'estimatedHours', 'quizPassThreshold', 'examPassThreshold',
+          'examDurationMin', 'status', 'simulatorTag', 'lessons', 'references',
+          'quizQuestions', 'examQuestions'
+        ])
+        && data.id is string && data.id == moduleId && isValidId(data.id)
+        && data.trackId is string && isValidId(data.trackId)
+        && data.number is int && data.number >= 1 && data.number <= 500
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 32
+        && data.title is map && data.title.en is string && data.title.en.size() >= 1 && data.title.en.size() <= 240
+        && data.title.mm is string && data.title.mm.size() <= 400
+        && data.description is map && data.description.en is string && data.description.en.size() <= 1000
+        && data.description.mm is string && data.description.mm.size() <= 1500
+        && (!('coverImage' in data) || (data.coverImage is string && data.coverImage.size() <= 500))
+        && (!('simulatorTag' in data) || data.simulatorTag == null || data.simulatorTag in ['disease-risk', 'tank-mix'])
+        && data.estimatedHours is number && data.estimatedHours >= 0 && data.estimatedHours <= 500
+        && data.quizPassThreshold is number && data.quizPassThreshold >= 50 && data.quizPassThreshold <= 100
+        && data.examPassThreshold is number && data.examPassThreshold >= 50 && data.examPassThreshold <= 100
+        && data.examDurationMin is number && data.examDurationMin >= 1 && data.examDurationMin <= 300
+        && data.status in ['published', 'draft']
+        && data.lessons is list && data.lessons.size() <= 40
+        && data.references is list && data.references.size() <= 30
+        && data.quizQuestions is list && data.quizQuestions.size() <= 50
+        && data.examQuestions is list && data.examQuestions.size() <= 60;
+    }
+
+    function isValidModuleProgress(data, userId, moduleId) {
+      return data.keys().hasAll([
+          'userId', 'moduleId', 'completedLessonIds', 'bestQuizScore',
+          'quizAttempts', 'quizPassed', 'bestExamScore', 'examAttempts',
+          'examPassed', 'lastAccessedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'moduleId', 'completedLessonIds', 'bestQuizScore',
+          'quizAttempts', 'quizPassed', 'bestExamScore', 'examAttempts',
+          'examPassed', 'lastAccessedAt'
+        ])
+        && data.userId is string && data.userId == userId
+        && data.moduleId is string && data.moduleId == moduleId && isValidId(data.moduleId)
+        && data.completedLessonIds is list && data.completedLessonIds.size() <= 60
+        && (data.completedLessonIds.size() == 0 || data.completedLessonIds[0] is string)
+        && (data.bestQuizScore == null || (data.bestQuizScore is number && data.bestQuizScore >= 0 && data.bestQuizScore <= 100))
+        && data.quizAttempts is int && data.quizAttempts >= 0 && data.quizAttempts <= 1000
+        && data.quizPassed is bool
+        && (data.bestExamScore == null || (data.bestExamScore is number && data.bestExamScore >= 0 && data.bestExamScore <= 100))
+        && data.examAttempts is int && data.examAttempts >= 0 && data.examAttempts <= 1000
+        && data.examPassed is bool
+        && data.lastAccessedAt is string && data.lastAccessedAt.size() <= 40;
+    }
+
+    function isValidCertificate(data, certId) {
+      return data.keys().hasAll(['id', 'userId', 'studentName', 'type', 'issuedAt', 'score', 'snapshot'])
+        && data.keys().hasOnly(['id', 'userId', 'studentName', 'type', 'moduleId', 'thesisId', 'issuedAt', 'score', 'snapshot'])
+        && data.id is string && data.id == certId && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.type in ['module', 'master', 'research']
+        && (!('moduleId' in data) || (data.moduleId is string && isValidId(data.moduleId)))
+        && (!('thesisId' in data) || (data.thesisId is string && isValidId(data.thesisId)))
+        && data.issuedAt is string && data.issuedAt.size() <= 40
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.snapshot is map
+        && data.snapshot.academy_name_en is string && data.snapshot.academy_name_en.size() <= 120
+        && data.snapshot.cert_id is string && data.snapshot.cert_id == certId;
+    }
+
+    function isValidThesis(data, thesisId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'authorName', 'organization', 'title', 'cropFocus',
+          'region', 'abstract', 'fieldTrialNotes', 'fileName', 'fileSizeLabel',
+          'status', 'submittedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'authorName', 'organization', 'title', 'cropFocus',
+          'region', 'abstract', 'fieldTrialNotes', 'fileName', 'fileSizeLabel',
+          'status', 'reviewerNotes', 'submittedAt', 'reviewedAt', 'honorsCertId'
+        ])
+        && data.id is string && data.id == thesisId && isValidId(data.id)
+        && data.userId is string && isValidId(data.userId)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.organization is string && data.organization.size() <= 160
+        && data.title is map && data.title.en is string && data.title.en.size() >= 1 && data.title.en.size() <= 240
+        && data.title.mm is string && data.title.mm.size() <= 400
+        && data.cropFocus is string && data.cropFocus.size() <= 120
+        && data.region is string && data.region.size() <= 100
+        && data.abstract is map && data.abstract.en is string && data.abstract.en.size() >= 1 && data.abstract.en.size() <= 3000
+        && data.abstract.mm is string && data.abstract.mm.size() <= 4000
+        && data.fieldTrialNotes is string && data.fieldTrialNotes.size() <= 3000
+        && data.fileName is string && data.fileName.size() <= 200
+        && data.fileSizeLabel is string && data.fileSizeLabel.size() <= 40
+        && data.status in ['Submitted', 'Under Peer Review', 'Approved']
+        && (!('reviewerNotes' in data) || (data.reviewerNotes is string && data.reviewerNotes.size() <= 2000))
+        && (!('reviewedAt' in data) || (data.reviewedAt is string && data.reviewedAt.size() <= 40))
+        && (!('honorsCertId' in data) || (data.honorsCertId is string && isValidId(data.honorsCertId)))
+        && data.submittedAt is string && data.submittedAt.size() <= 40;
+    }
+
+    // ---- 1. Site Settings (/config/siteSettings) ----
+    match /config/siteSettings {
+      allow get: if true;
+      allow create, update: if isAdmin() && isValidSiteSettings(incoming());
+      allow delete: if false;
+    }
+
+    // ---- 2. Trusted Role Collections ----
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /reviewers/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    // ---- 3. Users (PII Isolated) ----
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isOwner(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().email == request.auth.token.email
+        && (
+          (isFounderEmail() && incoming().role == 'admin') ||
+          (!isFounderEmail() && incoming().role == 'student')
+        );
+      allow update: if isValidId(uid)
+        && isValidUserProfile(incoming(), uid)
+        && incoming().id == existing().id
+        && incoming().email == existing().email
+        && incoming().joinedAt == existing().joinedAt
+        && (
+          isAdmin() ||
+          (isOwner(uid) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'organization', 'updatedAt']))
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // ---- 4. Tracks ----
+    match /tracks/{trackId} {
+      allow get: if isValidId(trackId);
+      allow list: if true;
+      allow create, update: if isValidId(trackId) && isAdmin() && isValidTrack(incoming(), trackId);
+      allow delete: if isValidId(trackId) && isAdmin();
+    }
+
+    // ---- 5. Modules ----
+    match /modules/{moduleId} {
+      allow get: if isValidId(moduleId) && (existing().status == 'published' || isAdmin());
+      allow list: if existing().status == 'published' || isAdmin();
+      allow create, update: if isValidId(moduleId) && isAdmin() && isValidModule(incoming(), moduleId);
+      allow delete: if isValidId(moduleId) && isAdmin();
+    }
+
+    // ---- 6. Private Student Progress ----
+    match /progress/{userId}/modules/{moduleId} {
+      allow get: if isValidId(userId) && isValidId(moduleId) && (isOwner(userId) || isAdmin());
+      allow list: if isOwner(userId) || isAdmin();
+      allow create, update: if isValidId(userId)
+        && isValidId(moduleId)
+        && (isOwner(userId) || isAdmin())
+        && isValidModuleProgress(incoming(), userId, moduleId);
+      allow delete: if isValidId(userId) && isValidId(moduleId) && isAdmin();
+    }
+
+    // ---- 7. Publicly Verifiable Certificates (Immutable Snapshots) ----
+    match /certificates/{certId} {
+      // Single-doc lookup by exact certId is public for QR verification
+      allow get: if isValidId(certId);
+      // Bulk list strictly scoped to owner or admin to prevent scraping
+      allow list: if isAdmin() || (isSignedIn() && existing().userId == request.auth.uid);
+      allow create: if isValidId(certId)
+        && isValidCertificate(incoming(), certId)
+        && (
+          isAdmin() ||
+          (isReviewer() && incoming().type == 'research') ||
+          (isOwner(incoming().userId) && incoming().type in ['module', 'master'])
+        );
+      allow update: if isValidId(certId) && isAdmin() && isValidCertificate(incoming(), certId);
+      allow delete: if isValidId(certId) && isAdmin();
+    }
+
+    // ---- 8. Research Theses ----
+    match /theses/{thesisId} {
+      allow get: if isValidId(thesisId) && (
+        existing().status == 'Approved' ||
+        (isSignedIn() && existing().userId == request.auth.uid) ||
+        isReviewer()
+      );
+      allow list: if existing().status == 'Approved'
+        || (isSignedIn() && existing().userId == request.auth.uid)
+        || isReviewer();
+      allow create: if isValidId(thesisId)
+        && isVerified()
+        && isValidThesis(incoming(), thesisId)
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'Submitted'
+        && !('honorsCertId' in incoming());
+      allow update: if isValidId(thesisId)
+        && isValidThesis(incoming(), thesisId)
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().submittedAt == existing().submittedAt
+        && (
+          isAdmin() ||
+          (isReviewer() && existing().status != 'Approved' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewerNotes', 'reviewedAt', 'honorsCertId']))
+        );
+      allow delete: if isValidId(thesisId) && isAdmin();
+    }
+  }
+}

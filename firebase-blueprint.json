@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "SiteSettings": {
+      "title": "SiteSettings",
+      "description": "Global branding and signatory settings for Galaxy Agrinomix.",
+      "type": "object",
+      "properties": {
+        "academyNameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "academyNameMm": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "taglineEn": { "type": "string", "maxLength": 400 },
+        "taglineMm": { "type": "string", "maxLength": 600 },
+        "summaryEn": { "type": "string", "maxLength": 1200 },
+        "summaryMm": { "type": "string", "maxLength": 1600 },
+        "logoUrl": { "type": "string", "maxLength": 200000 },
+        "signatureUrl": { "type": "string", "maxLength": 250000 },
+        "signatoryNameEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "signatoryNameMm": { "type": "string", "maxLength": 160 },
+        "signatoryTitleEn": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "signatoryTitleMm": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "format": "email", "maxLength": 120 },
+        "addressEn": { "type": "string", "maxLength": 240 },
+        "addressMm": { "type": "string", "maxLength": 320 },
+        "website": { "type": "string", "maxLength": 240 },
+        "linkedinOrgUrl": { "type": "string", "maxLength": 240 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["academyNameEn", "academyNameMm", "signatoryNameEn", "signatoryTitleEn", "email", "updatedAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile with isolated PII and server-enforced role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 160 },
+        "role": { "type": "string", "enum": ["student", "reviewer", "admin"] },
+        "region": { "type": "string", "maxLength": 100 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "joinedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "role", "joinedAt", "updatedAt"]
+    },
+    "Track": {
+      "title": "Track",
+      "description": "Curriculum track grouping related modules.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "titleEn": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "titleMm": { "type": "string", "maxLength": 300 },
+        "descriptionEn": { "type": "string", "maxLength": 800 },
+        "descriptionMm": { "type": "string", "maxLength": 1200 },
+        "order": { "type": "integer" }
+      },
+      "required": ["id", "titleEn", "order"]
+    },
+    "Module": {
+      "title": "Module",
+      "description": "Core course module with lessons, references, quiz and final exam.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "trackId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "number": { "type": "integer" },
+        "code": { "type": "string", "maxLength": 32 },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "trackId", "number", "code", "status"]
+    },
+    "ModuleProgress": {
+      "title": "ModuleProgress",
+      "description": "Per-user per-module completion and assessment progress.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "moduleId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "completedLessonIds": { "type": "array" },
+        "bestQuizScore": { "type": "number" },
+        "quizAttempts": { "type": "integer" },
+        "quizPassed": { "type": "boolean" },
+        "bestExamScore": { "type": "number" },
+        "examAttempts": { "type": "integer" },
+        "examPassed": { "type": "boolean" },
+        "lastAccessedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "moduleId", "completedLessonIds", "quizAttempts", "quizPassed", "examAttempts", "examPassed", "lastAccessedAt"]
+    },
+    "Certificate": {
+      "title": "Certificate",
+      "description": "Issued verifiable credential preserving a frozen issuer snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 64 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "studentName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "type": { "type": "string", "enum": ["module", "master", "research"] },
+        "score": { "type": "number" },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "studentName", "type", "score", "issuedAt"]
+    },
+    "Thesis": {
+      "title": "Thesis",
+      "description": "Field trial research submission reviewed by peers for honors certification.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "userId": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "organization": { "type": "string", "maxLength": 160 },
+        "cropFocus": { "type": "string", "maxLength": 120 },
+        "region": { "type": "string", "maxLength": 100 },
+        "status": { "type": "string", "enum": ["Submitted", "Under Peer Review", "Approved"] },
+        "submittedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "authorName", "status", "submittedAt"]
+    }
+  },
+  "firestore": {
+    "/config/siteSettings": {
+      "schema": { "$ref": "#/entities/SiteSettings" },
+      "description": "Global Galaxy Agrinomix branding and signatory configuration."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile documents (PII isolated to owner/admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "type": "object", "title": "AdminRoleMarker", "description": "Trusted RBAC marker document granting admin privileges.", "properties": { "uid": { "type": "string" } } },
+      "description": "Trusted admin role lookup collection."
+    },
+    "/reviewers/{userId}": {
+      "schema": { "type": "object", "title": "ReviewerRoleMarker", "description": "Trusted RBAC marker document granting peer-reviewer privileges.", "properties": { "uid": { "type": "string" } } },
+      "description": "Trusted peer reviewer role lookup collection."
+    },
+    "/tracks/{trackId}": {
+      "schema": { "$ref": "#/entities/Track" },
+      "description": "Course tracks."
+    },
+    "/modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/Module" },
+      "description": "Course modules with lessons, scientific references, quizzes, and exams."
+    },
+    "/progress/{userId}/modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/ModuleProgress" },
+      "description": "Owner-scoped module completion and assessment scores."
+    },
+    "/certificates/{certId}": {
+      "schema": { "$ref": "#/entities/Certificate" },
+      "description": "Verifiable certificates (single-doc get public for QR verification; list scoped to owner/admin)."
+    },
+    "/theses/{thesisId}": {
+      "schema": { "$ref": "#/entities/Thesis" },
+      "description": "Research thesis submissions and peer-reviewed showcase."
+    }
+  }
+}

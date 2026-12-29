@@ -1,0 +1,6 @@
+{
+  "name": "AgriTech Academy",
+  "description": "Bilingual (English & Myanmar) Learning Management System for Agricultural Technicians featuring interactive agronomy simulators, AI lesson tutor, offline PWA study mode, peer-reviewed research portal, and verifiable certificates.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
